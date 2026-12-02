@@ -11,32 +11,13 @@
     </div>
     <div class="mode">
       <router-link
-        :to="getLink('ScenicSpot')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'ScenicSpot' }]"
+        v-for="(m, key) in modeLib"
+        :key="key"
+        :to="getLink(key)"
+        :class="['mode-btn bdrs-sm', { active: mode === key }]"
         replace
       >
-        景點
-      </router-link>
-      <router-link
-        :to="getLink('Restaurant')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Restaurant' }]"
-        replace
-      >
-        餐飲
-      </router-link>
-      <router-link
-        :to="getLink('Hotel')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Hotel' }]"
-        replace
-      >
-        旅宿
-      </router-link>
-      <router-link
-        :to="getLink('Activity')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Activity' }]"
-        replace
-      >
-        活動
+        {{ m.title }}
       </router-link>
     </div>
     <div :class="'card-' + mode">
@@ -77,32 +58,13 @@
     </div>
     <div class="mode">
       <router-link
-        :to="getLink('ScenicSpot')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'ScenicSpot' }]"
+        v-for="(m, key) in modeLib"
+        :key="key"
+        :to="getLink(key)"
+        :class="['mode-btn bdrs-sm', { active: mode === key }]"
         replace
       >
-        景點
-      </router-link>
-      <router-link
-        :to="getLink('Restaurant')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Restaurant' }]"
-        replace
-      >
-        餐飲
-      </router-link>
-      <router-link
-        :to="getLink('Hotel')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Hotel' }]"
-        replace
-      >
-        旅宿
-      </router-link>
-      <router-link
-        :to="getLink('Activity')"
-        :class="['mode-btn bdrs-sm', { active: mode === 'Activity' }]"
-        replace
-      >
-        活動
+        {{ m.title }}
       </router-link>
     </div>
     <Error />
@@ -182,6 +144,7 @@ export default {
       result,
       loadData,
       loadBtn,
+      modeLib,
       idOf,
       getTitle,
       getUrl,

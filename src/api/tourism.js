@@ -127,4 +127,4 @@ export const getDetail = async (ID) => {
 };
 
 // 偵測顯示模式（V2 唯一識別碼格式：Attraction_{機關代碼}_{流水號}）
-export const getMode = (ID) => idPrefix[String(ID).split("_")[0]];
+const getMode = (ID) => idPrefix[String(ID).split("_")[0]];

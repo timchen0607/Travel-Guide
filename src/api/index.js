@@ -1,1 +1,1 @@
-export { getTravelInfo, getNearbyInfo, getDetail, getMode } from "./tourism.js";
+export { getTravelInfo, getNearbyInfo, getDetail } from "./tourism.js";
