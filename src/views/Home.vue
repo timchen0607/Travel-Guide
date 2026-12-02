@@ -43,7 +43,7 @@ export default {
     const ranSlogan = ref([]);
     const ranCity = ref([]);
     const ranPage = Math.floor(Math.random() * 100) + 1;
-    const ranPage2 = Math.floor(Math.random() * 10) + 1;
+    const ranPage2 = Math.floor(Math.random() * 3) + 1;
     const getImgUrl = (pic) => require("../assets/images/city_" + pic + ".jpg");
 
     onMounted(() => {

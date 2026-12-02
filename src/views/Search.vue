@@ -207,9 +207,10 @@ export default {
         : getNearbyInfo(parm.mode, parm.lat, parm.lon, pageIdx);
       load
         .then((res) => {
-          if (res.length === 0) throw new Error();
-          if (res.length === 18) loadBtn.value = false;
-          return dataRegular(res);
+          // API 回傳滿一頁代表可能還有下一頁（無圖片的資料已被過濾）
+          loadBtn.value = res.count < 18;
+          if (res.items.length === 0 && pageIdx === 1) throw new Error();
+          return dataRegular(res.items);
         })
         .then((data) => {
           result.value.push(...data);

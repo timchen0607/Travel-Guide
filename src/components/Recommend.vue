@@ -105,8 +105,8 @@ export default {
         : getTravelInfo(props.recMode, "Taiwan", props.page);
       load
         .then((res) => {
-          if (res.length === 0) throw new Error();
-          return dataFilter(res, props.amount);
+          if (res.items.length === 0) throw new Error();
+          return dataFilter(res.items, props.amount);
         })
         .then((res) => dataRegular(res))
         .then((data) => {
