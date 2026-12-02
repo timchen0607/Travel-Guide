@@ -170,7 +170,7 @@
 </template>
 
 <script>
-import { onMounted, ref } from "@vue/runtime-core";
+import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getTravelInfo, getNearbyInfo, dataRegular } from "../api.js";
 import { cityLib, modeLib } from "../lib.js";

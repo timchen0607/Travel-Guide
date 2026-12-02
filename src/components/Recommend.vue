@@ -76,7 +76,7 @@
 </template>
 
 <script>
-import { onMounted, ref } from "@vue/runtime-core";
+import { onMounted, ref } from "vue";
 import {
   getTravelInfo,
   getNearbyInfo,

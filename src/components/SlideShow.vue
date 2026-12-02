@@ -37,8 +37,8 @@
 </template>
 
 <script>
-import { computed, ref } from "@vue/reactivity";
-import { onMounted } from "@vue/runtime-core";
+import { computed, ref } from "vue";
+import { onMounted } from "vue";
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 
 export default {
@@ -50,6 +50,7 @@ export default {
       if (props.pic.PictureUrl3) return 3;
       if (props.pic.PictureUrl2) return 2;
       if (props.pic.PictureUrl1) return 1;
+      return 0;
     });
     // 處理輪播動畫效果
     const [picShowIdx, isUserTrigger] = [ref(0), ref(false)];

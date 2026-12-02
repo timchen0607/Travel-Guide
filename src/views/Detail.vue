@@ -213,7 +213,7 @@
 </template>
 
 <script>
-import { onMounted, ref } from "@vue/runtime-core";
+import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getDetail } from "../api.js";
 import SlideShow from "../components/SlideShow.vue";

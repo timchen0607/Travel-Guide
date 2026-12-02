@@ -154,7 +154,7 @@
 </template>
 
 <script>
-import { computed, ref } from "@vue/reactivity";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { regionLib, cityLib, themeLib, modeLib } from "../lib.js";
 

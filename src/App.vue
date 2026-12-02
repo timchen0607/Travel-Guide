@@ -62,8 +62,8 @@
 </template>
 
 <script>
-import { ref } from "@vue/reactivity";
-import { watch } from "@vue/runtime-core";
+import { ref } from "vue";
+import { watch } from "vue";
 import Header from "./components/Header.vue";
 import { modeLib } from "./lib";
 
