@@ -32,7 +32,7 @@
 
 <script>
 import { onMounted, ref } from "vue";
-import { dataFilter } from "../api.js";
+import { dataFilter } from "../random.js";
 import { cityLib, sloganLib } from "../lib.js";
 import Recommend from "../components/Recommend.vue";
 

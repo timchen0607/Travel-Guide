@@ -8,7 +8,7 @@
         <button class="detail-btn">
           <i class="ico-rounded-left"></i>
         </button>
-        <h1 class="fz-xxl" v-text="result[mode + 'Name']"></h1>
+        <h1 class="fz-xxl" v-text="name"></h1>
       </div>
       <div>
         <button class="detail-btn" onclick="window.print()">
@@ -16,106 +16,84 @@
         </button>
       </div>
     </div>
-    <SlideShow :pic="result.Picture" :name="result[mode + 'Name']" />
+    <SlideShow :images="item.Images || []" :name="name" />
     <h2 class="fz-md c-main">
       <i class="ico-info-square"></i>
-      <span v-text="' ' + result.modeName + '資訊'"></span>
+      <span v-text="' ' + modeTitle + '資訊'"></span>
     </h2>
     <div class="detail-info bdrs-sm">
-      <p v-if="result.Date">
+      <p v-if="date.same">
         <i class="ico-calendar"></i>
         <span> 活動日期：</span>
-        <span v-text="result.Date"></span>
+        <span v-text="date.start"></span>
       </p>
-      <p v-if="!result.Date && result.StartTime">
+      <p v-else-if="date.start">
         <i class="ico-calendar"></i>
         <span> 活動期間：</span>
-        <span v-text="result.StartTime + ' ~ '"></span>
-        <span v-text="result.EndTime"></span>
+        <span v-text="date.start + ' ~ ' + date.end"></span>
       </p>
-      <p v-if="result.OpenTime">
+      <p v-if="item.ServiceTimeInfo">
         <i class="ico-clock-time"></i>
         <span> 開放時段：</span>
-        <span v-text="result.OpenTime"></span>
+        <span v-text="item.ServiceTimeInfo"></span>
       </p>
-      <p v-if="result.TicketInfo">
+      <p v-if="fee">
         <i class="ico-ticket"></i>
         <span> 門票費用：</span>
-        <span v-text="result.TicketInfo"></span>
+        <span v-text="fee"></span>
       </p>
-      <p v-if="result.Address">
+      <p v-if="address">
         <i class="ico-location-pin"></i>
-        <span v-text="` ${result.modeName}地點：`"></span>
-        <span v-text="`${result.Location} `" v-if="result.Location"></span>
-        <span v-text="result.Address"></span>
+        <span v-text="` ${modeTitle}地點：`"></span>
+        <span v-text="address"></span>
       </p>
-      <p v-if="result.Phone">
+      <p v-if="phone">
         <i class="ico-ui-touch-phone"></i>
         <span> 聯絡電話：</span>
-        <a :href="`tel:${result.Phone}`" v-text="result.Phone"></a>
+        <a :href="`tel:${phone}`" v-text="phone"></a>
       </p>
-      <p v-if="result.WebsiteUrl">
+      <p v-if="item.WebsiteUrl">
         <i class="ico-earth"></i>
         <span> 官方網站：</span>
-        <a :href="result.WebsiteUrl" target="_blank">點我前往</a>
+        <a :href="item.WebsiteUrl" target="_blank">點我前往</a>
       </p>
-      <p v-if="result.Organizer">
+      <p v-if="organizer">
         <i class="ico-people"></i>
         <span> 主辦單位：</span>
-        <span v-text="result.Organizer"></span>
+        <span v-text="organizer"></span>
       </p>
-      <p v-if="result.Cycle">
+      <p v-if="item.Remarks">
         <i class="ico-ui-text-chat"></i>
         <span> 備註說明：</span>
-        <span v-text="result.Cycle"></span>
+        <span v-text="item.Remarks"></span>
       </p>
-      <p v-if="result.Class || result.Class1 || result.Class2 || result.Class3">
+      <p v-if="classes.length">
         <i class="ico-tags"></i>
-        <span v-text="` ${result.modeName}標籤：`"></span>
+        <span v-text="` ${modeTitle}標籤：`"></span>
         <router-link
-          :to="`/${mode}/T/${city}/${result.Class}/`"
+          v-for="tag in classes"
+          :key="tag"
+          :to="`/${mode}/T/${city}/${tag}/`"
           class="detail-tag bdrs-sm"
-          v-text="result.Class"
-          v-if="result.Class"
-        ></router-link>
-        <router-link
-          :to="`/${mode}/T/${city}/${result.Class1}/`"
-          class="detail-tag bdrs-sm"
-          v-text="result.Class1"
-          v-if="result.Class1"
-        ></router-link>
-        <router-link
-          :to="`/${mode}/T/${city}/${result.Class2}/`"
-          class="detail-tag bdrs-sm"
-          v-text="result.Class2"
-          v-if="result.Class2"
-        ></router-link>
-        <router-link
-          :to="`/${mode}/T/${city}/${result.Class3}/`"
-          class="detail-tag bdrs-sm"
-          v-text="result.Class3"
-          v-if="result.Class3"
+          v-text="tag"
         ></router-link>
       </p>
     </div>
     <h2 class="fz-md c-main">
       <i class="ico-google-talk"></i>
-      <span v-text="' ' + result.modeName + '介紹'"></span>
+      <span v-text="' ' + modeTitle + '介紹'"></span>
     </h2>
-    <pre
-      class="detail-pre"
-      v-text="result.DescriptionDetail || result.Description"
-    ></pre>
+    <pre class="detail-pre" v-text="description"></pre>
     <h2 class="fz-md c-main"><i class="ico-bus"></i> 交通方式</h2>
-    <pre class="detail-pre" v-text="result.TravelInfo"></pre>
-    <pre class="detail-pre" v-text="result.ParkingInfo"></pre>
+    <pre class="detail-pre" v-text="traffic"></pre>
+    <pre class="detail-pre" v-text="item.ParkingInfo"></pre>
     <div class="bdrs-sm doNotPrint">
       <iframe
         width="100%"
         height="250"
         loading="lazy"
         v-if="mode === 'Activity'"
-        :src="`https://maps.google.com/maps?q=${result.Position.PositionLat},${result.Position.PositionLon}&hl=zh-TW&z=16&amp;output=embed`"
+        :src="`https://maps.google.com/maps?q=${item.PositionLat},${item.PositionLon}&hl=zh-TW&z=16&amp;output=embed`"
       >
       </iframe>
       <iframe
@@ -123,83 +101,32 @@
         height="250"
         loading="lazy"
         v-else
-        :src="`https://maps.google.com/maps?q=${result[mode + 'Name']}+${result[
-          mode + 'Name'
-        ]
+        :src="`https://maps.google.com/maps?q=${name}+${name
           .split('')
           .join('+')}&hl=zh-TW&z=16&amp;output=embed`"
       >
       </iframe>
     </div>
     <div class="space"></div>
-    <div class="df-between c-sce">
-      <h2 class="fz-md"><i class="ico-beach"></i> 查看鄰近的景點</h2>
-      <router-link
-        :to="`/ScenicSpot/${result.Position.PositionLat}/${result.Position.PositionLon}/`"
-        class="detail-more"
-      >
-        More
-      </router-link>
-    </div>
-    <Recommend
-      lazy
-      recMode="ScenicSpot"
-      :lat="result.Position.PositionLat"
-      :lon="result.Position.PositionLon"
-      :page="parseInt(1)"
-      amount="3"
-    />
-    <div class="df-between c-res">
-      <h2 class="fz-md"><i class="ico-restaurant"></i> 查看鄰近的餐飲</h2>
-      <router-link
-        :to="`/Restaurant/${result.Position.PositionLat}/${result.Position.PositionLon}/`"
-        class="detail-more"
-      >
-        More
-      </router-link>
-    </div>
-    <Recommend
-      lazy
-      recMode="Restaurant"
-      :lat="result.Position.PositionLat"
-      :lon="result.Position.PositionLon"
-      :page="parseInt(1)"
-      amount="3"
-    />
-    <div class="df-between c-htl">
-      <h2 class="fz-md"><i class="ico-hotel"></i> 查看鄰近的旅宿</h2>
-      <router-link
-        :to="`/Hotel/${result.Position.PositionLat}/${result.Position.PositionLon}/`"
-        class="detail-more"
-      >
-        More
-      </router-link>
-    </div>
-    <Recommend
-      lazy
-      recMode="Hotel"
-      :lat="result.Position.PositionLat"
-      :lon="result.Position.PositionLon"
-      :page="parseInt(1)"
-      amount="2"
-    />
-    <div class="df-between c-act">
-      <h2 class="fz-md"><i class="ico-flag-alt-2"></i> 查看鄰近的活動</h2>
-      <router-link
-        :to="`/Activity/${result.Position.PositionLat}/${result.Position.PositionLon}/`"
-        class="detail-more"
-      >
-        More
-      </router-link>
-    </div>
-    <Recommend
-      lazy
-      recMode="Activity"
-      :lat="result.Position.PositionLat"
-      :lon="result.Position.PositionLon"
-      :page="parseInt(1)"
-      amount="4"
-    />
+    <template v-for="n in nearby" :key="n.mode">
+      <div :class="['df-between', n.color]">
+        <h2 class="fz-md"><i :class="n.icon"></i> {{ n.title }}</h2>
+        <router-link
+          :to="`/${n.mode}/${item.PositionLat}/${item.PositionLon}/`"
+          class="detail-more"
+        >
+          More
+        </router-link>
+      </div>
+      <Recommend
+        lazy
+        :recMode="n.mode"
+        :lat="item.PositionLat"
+        :lon="item.PositionLon"
+        :page="parseInt(1)"
+        :amount="n.amount"
+      />
+    </template>
   </div>
   <div class="detail" v-if="loading <= 0">
     <Error v-if="loading === -1" />
@@ -217,9 +144,21 @@
 </template>
 
 <script>
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { getDetail } from "../api.js";
+import { getDetail } from "../api";
+import { modeLib } from "../lib.js";
+import {
+  nameOf,
+  addressOf,
+  phoneOf,
+  classesOf,
+  feeOf,
+  eventDate,
+  organizerOf,
+  paragraphs,
+  trafficText,
+} from "../format.js";
 import SlideShow from "../components/SlideShow.vue";
 import Recommend from "../components/Recommend.vue";
 import Error from "../components/Error.vue";
@@ -234,19 +173,32 @@ export default {
     const hasHistory = () => window.history.length > 2;
     const route = useRoute();
     const router = useRouter();
-    const result = ref(null);
+    const item = ref(null); // V2 原始資料
+    const nearby = [
+      { mode: "ScenicSpot", color: "c-sce", icon: "ico-beach", title: "查看鄰近的景點", amount: "3" },
+      { mode: "Restaurant", color: "c-res", icon: "ico-restaurant", title: "查看鄰近的餐飲", amount: "3" },
+      { mode: "Hotel", color: "c-htl", icon: "ico-hotel", title: "查看鄰近的旅宿", amount: "2" },
+      { mode: "Activity", color: "c-act", icon: "ico-flag-alt-2", title: "查看鄰近的活動", amount: "4" },
+    ];
+    // 以下為畫面顯示用的資料
+    const modeTitle = computed(() => modeLib[props.mode].title);
+    const name = computed(() => nameOf(props.mode, item.value));
+    const address = computed(() => addressOf(item.value));
+    const phone = computed(() => phoneOf(item.value));
+    const classes = computed(() => classesOf(props.mode, item.value));
+    const fee = computed(() => feeOf(item.value));
+    const date = computed(() => eventDate(item.value));
+    const organizer = computed(() => organizerOf(item.value));
+    const description = computed(() => paragraphs(item.value.Description));
+    const traffic = computed(() => trafficText(item.value.TrafficInfo));
     const loadData = () => {
       if (!route.params.ID) router.replace({ name: "Home" });
       getDetail(route.params.ID)
         .then((data) => {
-          emit("setMode", data.getMode);
-          return data;
-        })
-        .then((data) => {
-          if (!data[props.mode + "ID"]) throw new Error();
-          result.value = data;
-          document.title =
-            result.value[props.mode + "Name"] + " - Travel Guide";
+          emit("setMode", data.mode);
+          if (data.mode !== props.mode) throw new Error();
+          item.value = data.item;
+          document.title = name.value + " - Travel Guide";
           setTimeout(() => (loading.value = 1), 500);
           window.scrollTo({ top: 0, behavior: "smooth" });
         })
@@ -255,7 +207,22 @@ export default {
 
     onMounted(() => loadData());
 
-    return { loading, hasHistory, result };
+    return {
+      loading,
+      hasHistory,
+      item,
+      nearby,
+      modeTitle,
+      name,
+      address,
+      phone,
+      classes,
+      fee,
+      date,
+      organizer,
+      description,
+      traffic,
+    };
   },
 };
 </script>

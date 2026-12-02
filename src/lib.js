@@ -54,4 +54,93 @@ const sloganLib = [
   ["尋覓。", "文化古蹟"],
 ];
 
-export { regionLib, cityLib, themeLib, modeLib, sloganLib };
+// 畫面使用的 mode => V2 端點名稱
+const v2Name = {
+  ScenicSpot: "Attraction",
+  Restaurant: "Restaurant",
+  Hotel: "Hotel",
+  Activity: "Event",
+};
+// 代碼表（觀光資料標準 V2.1 附錄二）
+const classLabels = {
+  ScenicSpot: {
+    1: "文化類", 2: "生態類", 3: "文化資產類", 4: "宗教廟宇類", 5: "藝術類",
+    6: "商圈商店類", 7: "國家公園類", 8: "國家風景區類", 9: "休閒農業類",
+    10: "溫泉類", 11: "自然風景類", 12: "遊憩類", 13: "體育健身類",
+    14: "觀光工廠類", 15: "都會公園類", 16: "森林遊樂區類", 17: "平地森林園區類",
+    18: "國家自然公園類", 19: "公園綠地類", 20: "觀光遊樂業類", 21: "原住民文化類",
+    22: "客家文化類", 23: "交通場站類", 24: "水域環境類", 25: "藝文場館類",
+    26: "生態場館類", 27: "娛樂場館類", 254: "其他",
+  },
+  Restaurant: {
+    1: "台灣小吃/台菜", 2: "中式料理", 3: "港式料理", 4: "日式料理", 5: "韓式料理",
+    96: "南亞料理", 97: "東南亞料理", 98: "美式/歐式料理", 99: "其他異國料理",
+    100: "夜市小吃", 101: "甜點冰品", 102: "麵包糕點", 103: "非酒精飲品",
+    104: "酒類飲品", 105: "燒烤/鐵板燒", 106: "火鍋", 107: "海鮮", 108: "牛排",
+    109: "速食", 110: "連鎖餐飲", 111: "吃到飽", 112: "便當/自助餐", 113: "牛肉麵",
+    114: "粥品", 115: "地方特產", 116: "伴手禮/禮盒", 200: "純素飲食",
+    201: "素食飲食", 202: "清真飲食", 203: "無麩質飲食", 204: "健康飲食", 254: "其他",
+  },
+  Hotel: { 1: "國際觀光旅館", 2: "一般觀光旅館", 3: "一般旅館", 4: "民宿", 9: "其他" },
+  Activity: {
+    1: "節慶活動", 2: "藝文活動", 3: "年度活動", 4: "遊憩活動", 5: "地方社區型活動",
+    9: "其他活動", 101: "傳統民俗型", 102: "宗教信仰型", 103: "原住民文化型",
+    104: "客家文化型", 105: "藝文慶典活動", 106: "生態體驗型", 107: "地方特產型",
+    108: "娛樂型活動", 109: "體育賽會活動", 110: "商貿會展型", 201: "音樂",
+    202: "戲劇", 203: "舞蹈", 204: "親子", 205: "獨立音樂", 206: "展覽",
+    207: "講座", 208: "電影", 209: "綜藝", 210: "競賽", 211: "徵選",
+    212: "演唱會", 213: "研習課程", 214: "閱讀", 215: "其他藝文活動",
+  },
+};
+const classField = {
+  ScenicSpot: "AttractionClasses",
+  Restaurant: "CuisineClasses",
+  Hotel: "HotelClasses",
+  Activity: "EventClasses",
+};
+
+// V2 唯一識別碼前綴 => mode
+const idPrefix = {
+  Attraction: "ScenicSpot",
+  Restaurant: "Restaurant",
+  Hotel: "Hotel",
+  Event: "Activity",
+};
+// lib.js 的城市代號 => V2 資料的縣市名稱
+const cityName = {
+  Taipei: "臺北市",
+  NewTaipei: "新北市",
+  Keelung: "基隆市",
+  Taoyuan: "桃園市",
+  Hsinchu: "新竹市",
+  HsinchuCounty: "新竹縣",
+  YilanCounty: "宜蘭縣",
+  MiaoliCounty: "苗栗縣",
+  Taichung: "臺中市",
+  ChanghuaCounty: "彰化縣",
+  NantouCounty: "南投縣",
+  YunlinCounty: "雲林縣",
+  Chiayi: "嘉義市",
+  ChiayiCounty: "嘉義縣",
+  Tainan: "臺南市",
+  Kaohsiung: "高雄市",
+  PingtungCounty: "屏東縣",
+  PenghuCounty: "澎湖縣",
+  HualienCounty: "花蓮縣",
+  TaitungCounty: "臺東縣",
+  KinmenCounty: "金門縣",
+  LienchiangCounty: "連江縣",
+};
+
+export {
+  regionLib,
+  cityLib,
+  themeLib,
+  modeLib,
+  sloganLib,
+  v2Name,
+  classLabels,
+  classField,
+  idPrefix,
+  cityName,
+};

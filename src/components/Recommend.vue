@@ -1,73 +1,12 @@
 <template>
   <div ref="root">
   <div :class="'card-' + recMode" v-if="loading === 1">
-    <router-link
-      :to="`/D/${item[recMode + 'ID']}/`"
-      class="card bdrs-sm"
+    <Card
       v-for="item in result"
-      :key="item[recMode + 'ID']"
-    >
-      <div class="card-box">
-        <img
-          v-if="item.Picture.PictureUrl1"
-          class="card-img"
-          :src="item.Picture.PictureUrl1"
-          :alt="item.Picture.PictureDescription1 || item[recMode + 'Name']"
-          onerror="this.style.display='none'"
-        />
-      </div>
-      <div class="card-content">
-        <h2 class="card-title" v-text="item[recMode + 'Name']"></h2>
-        <p class="card-text" v-if="item.Date">
-          <i class="ico-calendar"></i>
-          <span v-text="' ' + item.Date"></span>
-        </p>
-        <p class="card-text" v-if="!item.Date && item.StartTime">
-          <i class="ico-calendar"></i>
-          <span v-text="' ' + item.StartTime + ' ~ '"></span>
-          <span v-text="item.EndTime"></span>
-        </p>
-        <p class="card-text" v-if="item.OpenTime">
-          <i class="ico-clock-time"></i>
-          <span v-text="' ' + item.OpenTime.split('；')[0]"></span>
-        </p>
-        <p class="card-text" v-if="item.TicketInfo">
-          <i class="ico-ticket"></i>
-          <span v-text="' ' + item.TicketInfo"></span>
-        </p>
-        <p class="card-text" v-if="item.Address">
-          <i class="ico-location-pin"></i>
-          <span v-text="' ' + item.Location" v-if="item.Location"></span>
-          <span v-text="' ' + item.Address"></span>
-        </p>
-        <p
-          class="card-text"
-          v-if="item.Class || item.Class1 || item.Class2 || item.Class3"
-        >
-          <i class="ico-tags"></i>
-          <span
-            class="card-tag bdrs-sm"
-            v-text="item.Class"
-            v-if="item.Class"
-          ></span>
-          <span
-            class="card-tag bdrs-sm"
-            v-text="item.Class1"
-            v-if="item.Class1"
-          ></span>
-          <span
-            class="card-tag bdrs-sm"
-            v-text="item.Class2"
-            v-if="item.Class2"
-          ></span>
-          <span
-            class="card-tag bdrs-sm"
-            v-text="item.Class3"
-            v-if="item.Class3"
-          ></span>
-        </p>
-      </div>
-    </router-link>
+      :key="idOf(recMode, item)"
+      :item="item"
+      :mode="recMode"
+    />
   </div>
   <div v-if="loading === 0">
     <Loading :loadMode="recMode" :amount="parseInt(amount)" />
@@ -80,12 +19,10 @@
 
 <script>
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import {
-  getTravelInfo,
-  getNearbyInfo,
-  dataFilter,
-  dataRegular,
-} from "../api.js";
+import { getTravelInfo, getNearbyInfo } from "../api";
+import { dataFilter } from "../random.js";
+import { idOf } from "../format.js";
+import Card from "../components/Card.vue";
 import Loading from "../components/Loading.vue";
 import Error from "../components/Error.vue";
 
@@ -100,7 +37,7 @@ export default {
     // 延後載入：捲動到畫面附近才呼叫 API，沒看到的區塊不耗額度
     lazy: Boolean,
   },
-  components: { Loading, Error },
+  components: { Card, Loading, Error },
   setup(props) {
     const loading = ref(0);
     const result = ref(null);
@@ -118,7 +55,6 @@ export default {
           const seed = [day, props.recMode, props.lat, props.lon, props.page].join();
           return dataFilter(res.items, props.amount, seed);
         })
-        .then((res) => dataRegular(res))
         .then((data) => {
           result.value = data;
           loading.value = 1;
@@ -140,7 +76,7 @@ export default {
     });
     onBeforeUnmount(() => observer && observer.disconnect());
 
-    return { loading, result, root };
+    return { loading, result, root, idOf };
   },
 };
 </script>

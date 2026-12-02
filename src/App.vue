@@ -50,12 +50,7 @@
             </a>
           </p>
         </div>
-        <p>Source：交通部PTX服務平臺</p>
-        <img
-          src="./assets/images/ptx_logo.png"
-          alt="交通部PTX服務平臺"
-          class="footer__ptx"
-        />
+        <p>Source：交通部TDX運輸資料流通服務平臺</p>
       </footer>
     </div>
   </div>
@@ -201,9 +196,6 @@ export default {
   &__twIcon {
     font-size: 1.5rem;
     margin-right: 0.5rem;
-  }
-  &__ptx {
-    width: 80px;
   }
 }
 </style>

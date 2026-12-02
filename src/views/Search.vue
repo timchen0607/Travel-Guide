@@ -40,73 +40,12 @@
       </router-link>
     </div>
     <div :class="'card-' + mode">
-      <router-link
-        :to="`/D/${item[mode + 'ID']}/`"
-        class="card bdrs-sm"
+      <Card
         v-for="item in result"
-        :key="item.ID"
-      >
-        <div class="card-box">
-          <img
-            v-if="item.Picture.PictureUrl1"
-            class="card-img"
-            :src="item.Picture.PictureUrl1"
-            :alt="item.Picture.PictureDescription1 || item[mode + 'Name']"
-            onerror="this.style.display='none'"
-          />
-        </div>
-        <div class="card-content">
-          <h2 class="card-title" v-text="item[mode + 'Name']"></h2>
-          <p class="card-text" v-if="item.Date">
-            <i class="ico-calendar"></i>
-            <span v-text="' ' + item.Date"></span>
-          </p>
-          <p class="card-text" v-if="!item.Date && item.StartTime">
-            <i class="ico-calendar"></i>
-            <span v-text="' ' + item.StartTime + ' ~ '"></span>
-            <span v-text="item.EndTime"></span>
-          </p>
-          <p class="card-text" v-if="item.OpenTime">
-            <i class="ico-clock-time"></i>
-            <span v-text="' ' + item.OpenTime.split('；')[0]"></span>
-          </p>
-          <p class="card-text" v-if="item.TicketInfo">
-            <i class="ico-ticket"></i>
-            <span v-text="' ' + item.TicketInfo"></span>
-          </p>
-          <p class="card-text" v-if="item.Address">
-            <i class="ico-location-pin"></i>
-            <span v-text="' ' + item.Location" v-if="item.Location"></span>
-            <span v-text="' ' + item.Address"></span>
-          </p>
-          <p
-            class="card-text"
-            v-if="item.Class || item.Class1 || item.Class2 || item.Class3"
-          >
-            <i class="ico-tags"></i>
-            <span
-              class="card-tag bdrs-sm"
-              v-text="item.Class"
-              v-if="item.Class"
-            ></span>
-            <span
-              class="card-tag bdrs-sm"
-              v-text="item.Class1"
-              v-if="item.Class1"
-            ></span>
-            <span
-              class="card-tag bdrs-sm"
-              v-text="item.Class2"
-              v-if="item.Class2"
-            ></span>
-            <span
-              class="card-tag bdrs-sm"
-              v-text="item.Class3"
-              v-if="item.Class3"
-            ></span>
-          </p>
-        </div>
-      </router-link>
+        :key="idOf(mode, item)"
+        :item="item"
+        :mode="mode"
+      />
     </div>
     <button
       :class="['loadBtn fz-md bdrs-sm', { hide: loadBtn }]"
@@ -173,15 +112,17 @@
 <script>
 import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { getTravelInfo, getNearbyInfo, dataRegular } from "../api.js";
+import { getTravelInfo, getNearbyInfo } from "../api";
+import { idOf } from "../format.js";
 import { cityLib, modeLib } from "../lib.js";
+import Card from "../components/Card.vue";
 import Loading from "../components/Loading.vue";
 import Error from "../components/Error.vue";
 
 export default {
   name: "Search",
   props: { mode: String, city: String },
-  components: { Loading, Error },
+  components: { Card, Loading, Error },
   emits: ["setMode"],
   setup(props, { emit }) {
     const loading = ref(0);
@@ -215,10 +156,7 @@ export default {
           // API 回傳滿一頁代表可能還有下一頁（無圖片的資料已被過濾）
           loadBtn.value = res.count < 18;
           if (res.items.length === 0 && pageIdx === 1) throw new Error();
-          return dataRegular(res.items);
-        })
-        .then((data) => {
-          result.value.push(...data);
+          result.value.push(...res.items);
           pageIdx += 1;
           setTimeout(() => (loading.value = 1), 500);
           if (pageIdx === 2) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -244,6 +182,7 @@ export default {
       result,
       loadData,
       loadBtn,
+      idOf,
       getTitle,
       getUrl,
       getLink,

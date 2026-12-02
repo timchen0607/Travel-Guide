@@ -15,11 +15,11 @@
         :key="i"
       >
         <img
-          v-if="pic['PictureUrl' + i]"
+          v-if="images[i - 1]"
           class="slideShow__img"
-          :src="pic['PictureUrl' + i]"
-          :alt="pic['PictureDescription' + i] || name"
-          :title="pic['PictureDescription' + i] || name"
+          :src="images[i - 1].URL"
+          :alt="images[i - 1].Name || name"
+          :title="images[i - 1].Name || name"
           onerror="this.style.display='none'"
         />
       </li>
@@ -44,13 +44,12 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router";
 
 export default {
   name: "SlideShow",
-  props: { pic: Object, name: String },
+  props: { images: Array, name: String },
   setup(props) {
     // 計算圖片數量
     const picCount = computed(() => {
-      if (props.pic.PictureUrl3) return 3;
-      if (props.pic.PictureUrl2) return 2;
-      return 1; // 沒有圖片時仍保留一格，顯示替代底圖
+      // 最多輪播 3 張；沒有圖片時仍保留一格，顯示替代底圖
+      return Math.min(Math.max(props.images.length, 1), 3);
     });
     // 處理輪播動畫效果
     const [picShowIdx, isUserTrigger] = [ref(0), ref(false)];
