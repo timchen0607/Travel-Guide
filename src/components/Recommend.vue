@@ -1,4 +1,5 @@
 <template>
+  <div ref="root">
   <div :class="'card-' + recMode" v-if="loading === 1">
     <router-link
       :to="`/D/${item[recMode + 'ID']}/`"
@@ -8,6 +9,7 @@
     >
       <div class="card-box">
         <img
+          v-if="item.Picture.PictureUrl1"
           class="card-img"
           :src="item.Picture.PictureUrl1"
           :alt="item.Picture.PictureDescription1 || item[recMode + 'Name']"
@@ -73,10 +75,11 @@
   <div v-if="loading === -1">
     <Error />
   </div>
+  </div>
 </template>
 
 <script>
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import {
   getTravelInfo,
   getNearbyInfo,
@@ -94,11 +97,15 @@ export default {
     lon: Number,
     page: Number,
     amount: String,
+    // 延後載入：捲動到畫面附近才呼叫 API，沒看到的區塊不耗額度
+    lazy: Boolean,
   },
   components: { Loading, Error },
   setup(props) {
     const loading = ref(0);
     const result = ref(null);
+    const root = ref(null);
+    let observer = null;
     const loadData = () => {
       const load = props.lat
         ? getNearbyInfo(props.recMode, props.lat, props.lon, props.page)
@@ -106,7 +113,10 @@ export default {
       load
         .then((res) => {
           if (res.items.length === 0) throw new Error();
-          return dataFilter(res.items, props.amount);
+          // 同一天內推薦結果固定，重新整理不會變
+          const day = new Date().toDateString();
+          const seed = [day, props.recMode, props.lat, props.lon, props.page].join();
+          return dataFilter(res.items, props.amount, seed);
         })
         .then((res) => dataRegular(res))
         .then((data) => {
@@ -116,9 +126,21 @@ export default {
         .catch(() => (loading.value = -1));
     };
 
-    onMounted(() => loadData());
+    onMounted(() => {
+      if (!props.lazy || !("IntersectionObserver" in window)) return loadData();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer.disconnect();
+          loadData();
+        },
+        { rootMargin: "300px" }
+      );
+      observer.observe(root.value);
+    });
+    onBeforeUnmount(() => observer && observer.disconnect());
 
-    return { loading, result };
+    return { loading, result, root };
   },
 };
 </script>

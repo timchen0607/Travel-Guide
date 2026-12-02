@@ -42,8 +42,25 @@ export default {
   setup() {
     const ranSlogan = ref([]);
     const ranCity = ref([]);
-    const ranPage = Math.floor(Math.random() * 100) + 1;
-    const ranPage2 = Math.floor(Math.random() * 3) + 1;
+    // 推薦頁碼一天只換一次，同一天內重新整理可直接使用快取，不重打 API
+    const dailyPage = (key, max) => {
+      const day = new Date().toDateString();
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved && saved.day === day) return saved.page;
+      } catch (e) {
+        // 讀取失敗就重新產生
+      }
+      const page = Math.floor(Math.random() * max) + 1;
+      try {
+        localStorage.setItem(key, JSON.stringify({ day, page }));
+      } catch (e) {
+        // 無法儲存就當作一般隨機
+      }
+      return page;
+    };
+    const ranPage = dailyPage("tg_home_page", 100);
+    const ranPage2 = dailyPage("tg_home_page2", 3);
     const getImgUrl = (pic) => require("../assets/images/city_" + pic + ".jpg");
 
     onMounted(() => {

@@ -142,6 +142,7 @@
       </router-link>
     </div>
     <Recommend
+      lazy
       recMode="ScenicSpot"
       :lat="result.Position.PositionLat"
       :lon="result.Position.PositionLon"
@@ -158,6 +159,7 @@
       </router-link>
     </div>
     <Recommend
+      lazy
       recMode="Restaurant"
       :lat="result.Position.PositionLat"
       :lon="result.Position.PositionLon"
@@ -174,6 +176,7 @@
       </router-link>
     </div>
     <Recommend
+      lazy
       recMode="Hotel"
       :lat="result.Position.PositionLat"
       :lon="result.Position.PositionLon"
@@ -190,6 +193,7 @@
       </router-link>
     </div>
     <Recommend
+      lazy
       recMode="Activity"
       :lat="result.Position.PositionLat"
       :lon="result.Position.PositionLon"

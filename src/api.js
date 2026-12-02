@@ -1,5 +1,38 @@
-// API 驗證
-const getAuth = async () => {
+// ---------------------------------------------------------------------------
+// 觀光資訊資料庫 V2（觀光資料標準 V2.1）
+// 舊版 /api/basic/v2/Tourism/{ScenicSpot,Restaurant,Hotel,Activity} 已下架，
+// 新版端點為 /api/tourism/service/odata/V2/Tourism/{Attraction,Restaurant,Hotel,Event}
+// 為了不動到畫面元件，這裡把 V2 資料轉換成舊版欄位格式（ScenicSpotID、Picture…）
+// ---------------------------------------------------------------------------
+const BASE = "https://tdx.transportdata.tw/api/tourism/service/odata/V2/Tourism";
+
+// ---------------------------------------------------------------------------
+// 連線層：token 快取、429 重試、回應快取、重複請求合併
+// TDX 限制：每月約 3000 次、每分鐘約 5 次，所以能不打就不打
+// ---------------------------------------------------------------------------
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const store = {
+  get: (k) => {
+    try {
+      return JSON.parse(localStorage.getItem(k));
+    } catch (e) {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+      return true;
+    } catch (e) {
+      return false; // 容量不足或無痕模式
+    }
+  },
+};
+
+// API 驗證：token 有效期約 24 小時，存在記憶體與 localStorage，避免每次查詢都重新驗證
+const TOKEN_KEY = "tg_token";
+let tokenPromise = null;
+const requestToken = async () => {
   const AppID = process.env.VUE_APP_TDX_ID;
   const AppSecret = process.env.VUE_APP_TDX_Secret;
   const url =
@@ -11,16 +44,109 @@ const getAuth = async () => {
   });
   const json = await res.json();
   if (!json.access_token) throw new Error("TDX 驗證失敗，請檢查金鑰");
-  return { Authorization: "Bearer " + json.access_token };
+  const token = {
+    value: json.access_token,
+    // 提前 5 分鐘視為過期
+    expireAt: Date.now() + ((json.expires_in || 3600) - 300) * 1000,
+  };
+  store.set(TOKEN_KEY, token);
+  return token;
+};
+const getAuth = () => {
+  if (!tokenPromise) {
+    const saved = store.get(TOKEN_KEY);
+    tokenPromise =
+      saved && saved.expireAt > Date.now()
+        ? Promise.resolve(saved)
+        : requestToken();
+    // 失敗時清除，下次才能重試
+    tokenPromise.catch(() => (tokenPromise = null));
+  }
+  return tokenPromise.then((t) => ({ Authorization: "Bearer " + t.value }));
+};
+const clearToken = () => {
+  tokenPromise = null;
+  localStorage.removeItem(TOKEN_KEY);
 };
 
-// ---------------------------------------------------------------------------
-// 觀光資訊資料庫 V2（觀光資料標準 V2.1）
-// 舊版 /api/basic/v2/Tourism/{ScenicSpot,Restaurant,Hotel,Activity} 已下架，
-// 新版端點為 /api/tourism/service/odata/V2/Tourism/{Attraction,Restaurant,Hotel,Event}
-// 為了不動到畫面元件，這裡把 V2 資料轉換成舊版欄位格式（ScenicSpotID、Picture…）
-// ---------------------------------------------------------------------------
-const BASE = "https://tdx.transportdata.tw/api/tourism/service/odata/V2/Tourism";
+// 發送請求：遇到 429（限流）等待後重試，401（token 失效）重新驗證後重試
+const request = async (url, retry = 2) => {
+  const res = await fetch(url, { headers: await getAuth() });
+  if (res.status === 401 && retry > 0) {
+    clearToken();
+    return request(url, retry - 1);
+  }
+  if (res.status === 429 && retry > 0) {
+    const wait = parseInt(res.headers.get("Retry-After")) || 15;
+    await sleep(wait * 1000);
+    return request(url, retry - 1);
+  }
+  if (!res.ok) {
+    const err = new Error("TDX API 錯誤 " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+};
+
+// 回應快取（localStorage）：相同查詢在有效期間內不再呼叫 API
+const CACHE_PREFIX = "tg_cache2:"; // 資料格式改變時調整版本號
+const LIST_TTL = 3 * 3600 * 1000; // 列表 3 小時
+const DETAIL_TTL = 12 * 3600 * 1000; // 單筆資料 12 小時
+const cacheKeys = () =>
+  Object.keys(localStorage).filter((k) => k.startsWith(CACHE_PREFIX));
+const purgeCache = (all) =>
+  cacheKeys().forEach((k) => {
+    const item = store.get(k);
+    if (all || !item || Date.now() - item.t > item.ttl)
+      localStorage.removeItem(k);
+  });
+const readCache = (key) => {
+  const item = store.get(CACHE_PREFIX + key);
+  if (!item) return null;
+  if (Date.now() - item.t > item.ttl) {
+    localStorage.removeItem(CACHE_PREFIX + key);
+    return null;
+  }
+  return item.data;
+};
+const writeCache = (key, data, ttl) => {
+  const item = { t: Date.now(), ttl, data };
+  if (store.set(CACHE_PREFIX + key, item)) return;
+  // 容量不足：先清過期的，還是不夠就全部清掉再試一次
+  purgeCache(false);
+  if (!store.set(CACHE_PREFIX + key, item)) {
+    purgeCache(true);
+    store.set(CACHE_PREFIX + key, item);
+  }
+};
+try {
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith("tg_cache:")) // 舊版快取
+    .forEach((k) => localStorage.removeItem(k));
+  purgeCache(false); // 載入時順便清掉過期的快取
+} catch (e) {
+  // localStorage 無法使用時忽略
+}
+
+// 同一個查詢同時被呼叫多次時，只會真的送出一次
+const inflight = new Map();
+const cachedRequest = (url, ttl, transform) => {
+  const key = url.replace(BASE, "");
+  const hit = readCache(key);
+  if (hit) return Promise.resolve(hit);
+  if (inflight.has(key)) return inflight.get(key);
+  const promise = request(url)
+    .then(transform)
+    .then((data) => {
+      writeCache(key, data, ttl);
+      return data;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, promise);
+  return promise;
+};
+
 const perPage = 18; // 每頁顯示筆數
 
 // 畫面使用的 mode => V2 端點名稱
@@ -122,7 +248,7 @@ const normalize = (mode, v2) => {
     [mode + "ID"]: v2[name + "ID"],
     [mode + "Name"]: v2[name + "Name"],
     Description: v2.Description || "",
-    Picture: pic.PictureUrl1 ? pic : null,
+    Picture: pic, // 沒有圖片時為空物件，畫面會顯示替代底圖
     Address: [addr.City, addr.Town, addr.StreetAddress]
       .filter(Boolean)
       .join(""),
@@ -164,25 +290,33 @@ const normalize = (mode, v2) => {
 const today = () =>
   new Date(Date.now() + 8 * 3600 * 1000).toISOString().split("T")[0];
 
-// 共用查詢：回傳 { items: 轉換後且有圖片的資料, count: API 實際回傳筆數 }
+// 共用查詢：回傳 { items: 轉換後的資料, count: API 實際回傳筆數 }
 // 注意：V2 的 $select 只要包含 Images／PostalAddress 等巢狀欄位就會回 500，所以不使用 $select
-const query = async (mode, { filter, page, top = perPage }) => {
+// 列表卡片用不到的長文字欄位不放進快取，節省 localStorage 容量
+const listHeavyFields = [
+  "Description",
+  "TravelInfo",
+  "ParkingInfo",
+  "Remarks",
+  "Cycle",
+  "Participant",
+];
+const query = (mode, { filter, page, top = perPage }) => {
   const name = v2Name[mode];
-  const params = [
-    `$top=${top}`,
-    `$skip=${(page - 1) * top}`,
-  ];
+  const params = [`$top=${top}`, `$skip=${(page - 1) * top}`];
   if (filter.length) params.push(`$filter=${filter.join(" and ")}`);
-  const headers = await getAuth();
-  const res = await fetch(`${BASE}/${name}?${params.join("&")}`, { headers });
-  if (!res.ok) throw new Error("TDX API 錯誤 " + res.status);
-  const json = await res.json();
-  const list = Array.isArray(json) ? json : json.value || [];
-  return {
-    count: list.length,
-    // V2 無法在伺服器端過濾「有圖片」，改在前端過濾
-    items: list.map((v) => normalize(mode, v)).filter((v) => v.Picture),
-  };
+  const url = `${BASE}/${name}?${params.join("&")}`;
+  return cachedRequest(url, LIST_TTL, (json) => {
+    const list = Array.isArray(json) ? json : json.value || [];
+    return {
+      count: list.length,
+      items: list.map((v) => {
+          const item = normalize(mode, v);
+          listHeavyFields.forEach((k) => delete item[k]);
+          return item;
+        }),
+    };
+  });
 };
 
 // 活動只顯示尚未結束的
@@ -242,14 +376,12 @@ const getDetail = async (ID) => {
   const mode = getMode(ID, true);
   if (!mode) throw new Error();
   const name = v2Name[mode];
-  const headers = await getAuth();
   const url = `${BASE}/${name}?$top=1&$filter=${name}ID eq '${odataStr(ID)}'`;
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error();
-  const json = await res.json();
-  const list = Array.isArray(json) ? json : json.value || [];
-  if (list.length === 0) throw new Error();
-  const data = normalize(mode, list[0]);
+  const data = { ...(await cachedRequest(url, DETAIL_TTL, (json) => {
+    const list = Array.isArray(json) ? json : json.value || [];
+    if (list.length === 0) throw new Error();
+    return normalize(mode, list[0]);
+  })) };
   data.modeName = getMode(ID);
   ["Description", "TravelInfo"].forEach((key) => {
     if (data[key]) data[key] = data[key].split("。").join("。\n\n");
@@ -275,13 +407,29 @@ const getMode = (ID, en) => {
   ];
 };
 
-// 資料篩選功能
-const dataFilter = (arr, count = 4) => {
+// 以字串產生固定的亂數（同樣的 seed 每次得到同樣的序列）
+const seededRandom = (seed) => {
+  let h = 1779033703 ^ seed.length;
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+};
+
+// 資料篩選功能：隨機挑出 count 筆；有給 seed 時，相同 seed 會挑出相同結果
+const dataFilter = (arr, count = 4, seed = null) => {
   return new Promise((resolve) => {
+    arr = [...arr]; // 不改動原始陣列
+    const random = seed ? seededRandom(seed) : Math.random;
     const result = [];
     for (let i = 0; i < count; i++) {
-      if (!arr.length) return;
-      const idx = Math.floor(Math.random() * arr.length);
+      if (!arr.length) break;
+      const idx = Math.floor(random() * arr.length);
       result.push(arr[idx]);
       arr.splice(idx, 1);
     }

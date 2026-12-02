@@ -15,6 +15,7 @@
         :key="i"
       >
         <img
+          v-if="pic['PictureUrl' + i]"
           class="slideShow__img"
           :src="pic['PictureUrl' + i]"
           :alt="pic['PictureDescription' + i] || name"
@@ -49,8 +50,7 @@ export default {
     const picCount = computed(() => {
       if (props.pic.PictureUrl3) return 3;
       if (props.pic.PictureUrl2) return 2;
-      if (props.pic.PictureUrl1) return 1;
-      return 0;
+      return 1; // 沒有圖片時仍保留一格，顯示替代底圖
     });
     // 處理輪播動畫效果
     const [picShowIdx, isUserTrigger] = [ref(0), ref(false)];

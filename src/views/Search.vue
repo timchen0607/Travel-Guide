@@ -48,6 +48,7 @@
       >
         <div class="card-box">
           <img
+            v-if="item.Picture.PictureUrl1"
             class="card-img"
             :src="item.Picture.PictureUrl1"
             :alt="item.Picture.PictureDescription1 || item[mode + 'Name']"
@@ -188,6 +189,7 @@ export default {
     const router = useRouter();
     const parm = route.params;
     let pageIdx = 1;
+    let fetching = false;
     const result = ref([]);
     const loadBtn = ref(true);
     const verify = () => {
@@ -198,7 +200,10 @@ export default {
       return false;
     };
     const loadData = () => {
-      if (verify()) router.replace({ name: "Home" });
+      if (verify()) return router.replace({ name: "Home" });
+      // 載入中不重複送出（避免連點「載入更多」）
+      if (fetching) return;
+      fetching = true;
       loadBtn.value = true;
       emit("setMode", parm.mode);
       const strict = parm.strict === "T";
@@ -218,7 +223,8 @@ export default {
           setTimeout(() => (loading.value = 1), 500);
           if (pageIdx === 2) window.scrollTo({ top: 0, behavior: "smooth" });
         })
-        .catch(() => (loading.value = -1));
+        .catch(() => (loading.value = -1))
+        .finally(() => (fetching = false));
     };
     const getTitle = () => {
       if (parm.keyword) return parm.keyword.split(",").join(" ");
